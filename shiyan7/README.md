@@ -172,12 +172,315 @@ def train_model(use_pretrained: bool, lr: float, weight_decay=1e-4, patience=4):
 ```
 
 6. **模型训练**：分别完成**预训练权重微调**、**无预训练从零训练**两组实验。
-
+```python
+# 执行两组实验
+accs_pretrain, losses_pretrain, model_pretrain, labels_pretrain, preds_pretrain = train_model(
+    use_pretrained=True, lr=3e-4, weight_decay=1e-4
+)
+accs_no_pretrain, losses_no_pretrain, model_no_pretrain, _, _ = train_model(
+    use_pretrained=False, lr=8e-4, weight_decay=1e-4
+)
+```
 
 7. **结果可视化**
    1. 绘制预训练模型测试损失、测试准确率曲线；
    2. 绘制混淆矩阵热力图，分析各类别分类效果；
    3. 绘制有无预训练权重的 loss‑acc 对比曲线。
-  
+```python
+# 绘制预训练模型loss、acc曲线
+plt.figure(figsize=(10, 4))
+plt.subplot(1, 2, 1)
+plt.plot(losses_pretrain, marker='o')
+plt.title("Test Loss Curve (Pretrained)")
+plt.xlabel("Epoch")
+plt.ylabel("Loss")
+
+plt.subplot(1, 2, 2)
+plt.plot(accs_pretrain, marker='o', color='orange')
+plt.title("Test Accuracy Curve (Pretrained)")
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+plt.tight_layout()
+plt.savefig("res/resnet18_loss_acc.png")
+plt.show()
+
+# 混淆矩阵
+class_names = [str(i) for i in range(10)]
+cm = confusion_matrix(labels_pretrain, preds_pretrain)
+plt.figure(figsize=(8, 6))
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=class_names, yticklabels=class_names)
+plt.xlabel("Predicted Label")
+plt.ylabel("True Label")
+plt.title("Confusion Matrix(Pretrained)")
+plt.tight_layout()
+plt.savefig("res/resnet18_confusion_matrix.png")
+plt.show()
+
+# 对比曲线
+plt.figure(figsize=(14, 5))
+plt.subplot(1, 2, 1)
+plt.plot(losses_pretrain, 'o-', label='With Pretrained weights', color='red')
+plt.plot(losses_no_pretrain, 's-', label='Without Pretrained weights', color='green')
+plt.title("Test Loss Curve Comparison", fontsize=14, fontweight='bold')
+plt.xlabel("Epoch")
+plt.ylabel("Loss")
+plt.legend()
+plt.grid(True, alpha=0.3)
+
+plt.subplot(1, 2, 2)
+plt.plot(accs_pretrain, 'o-', label='With Pretrained Weights', color='red')
+plt.plot(accs_no_pretrain, 's-', label='Without Pretrained Weights', color='green')
+plt.title("Test Accuracy Curve Comparison", fontsize=14, fontweight='bold')
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+plt.legend()
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.savefig("res/resnet18_loss_acc_comparison.png")
+plt.show()
+```  
 
 8. **结果分析**：对比两组模型收敛速度、最终精度，分析迁移学习效果、残差网络性能。
+
+## 四、实验结果
+
+### 4.1 网络结构输出
+
+调用`summary(model, input_size=(3,224,224))`打印 ResNet‑18 网络结构：
+
+- 网络输入尺寸：`(3,224,224)`；
+- 第一层由`Conv2d + BN + ReLU + MaxPool`构成，输出特征图维度`64×56×56`；
+- 网络包含 8 个 BasicBlock 残差模块，通道数变化：\(64 \to128 \to256 \to512\)；特征图尺寸不断减半\(56\times56 \to28\times28 \to14\times14 \to7\times7\)；
+- 总参数量为 11181642，全部参数均可训练。跳跃连接逻辑封装在 BasicBlock 内部，打印结构不会单独显示 shortcut 通路。
+
+### 4.2 使用预训练权重训练结果
+
+```python
+模型结构摘要：
+----------------------------------------------------------------
+        Layer (type)               Output Shape         Param #
+================================================================
+            Conv2d-1         [-1, 64, 112, 112]           9,408
+       BatchNorm2d-2         [-1, 64, 112, 112]             128
+              ReLU-3         [-1, 64, 112, 112]               0
+         MaxPool2d-4           [-1, 64, 56, 56]               0
+            Conv2d-5           [-1, 64, 56, 56]          36,864
+       BatchNorm2d-6           [-1, 64, 56, 56]             128
+              ReLU-7           [-1, 64, 56, 56]               0
+            Conv2d-8           [-1, 64, 56, 56]          36,864
+       BatchNorm2d-9           [-1, 64, 56, 56]             128
+             ReLU-10           [-1, 64, 56, 56]               0
+       BasicBlock-11           [-1, 64, 56, 56]               0
+           Conv2d-12           [-1, 64, 56, 56]          36,864
+      BatchNorm2d-13           [-1, 64, 56, 56]             128
+             ReLU-14           [-1, 64, 56, 56]               0
+           Conv2d-15           [-1, 64, 56, 56]          36,864
+      BatchNorm2d-16           [-1, 64, 56, 56]             128
+             ReLU-17           [-1, 64, 56, 56]               0
+       BasicBlock-18           [-1, 64, 56, 56]               0
+           Conv2d-19          [-1, 128, 28, 28]          73,728
+      BatchNorm2d-20          [-1, 128, 28, 28]             256
+             ReLU-21          [-1, 128, 28, 28]               0
+           Conv2d-22          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-23          [-1, 128, 28, 28]             256
+           Conv2d-24          [-1, 128, 28, 28]           8,192
+      BatchNorm2d-25          [-1, 128, 28, 28]             256
+             ReLU-26          [-1, 128, 28, 28]               0
+       BasicBlock-27          [-1, 128, 28, 28]               0
+           Conv2d-28          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-29          [-1, 128, 28, 28]             256
+             ReLU-30          [-1, 128, 28, 28]               0
+           Conv2d-31          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-32          [-1, 128, 28, 28]             256
+             ReLU-33          [-1, 128, 28, 28]               0
+       BasicBlock-34          [-1, 128, 28, 28]               0
+           Conv2d-35          [-1, 256, 14, 14]         294,912
+      BatchNorm2d-36          [-1, 256, 14, 14]             512
+             ReLU-37          [-1, 256, 14, 14]               0
+           Conv2d-38          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-39          [-1, 256, 14, 14]             512
+           Conv2d-40          [-1, 256, 14, 14]          32,768
+      BatchNorm2d-41          [-1, 256, 14, 14]             512
+             ReLU-42          [-1, 256, 14, 14]               0
+       BasicBlock-43          [-1, 256, 14, 14]               0
+           Conv2d-44          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-45          [-1, 256, 14, 14]             512
+             ReLU-46          [-1, 256, 14, 14]               0
+           Conv2d-47          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-48          [-1, 256, 14, 14]             512
+             ReLU-49          [-1, 256, 14, 14]               0
+       BasicBlock-50          [-1, 256, 14, 14]               0
+           Conv2d-51            [-1, 512, 7, 7]       1,179,648
+      BatchNorm2d-52            [-1, 512, 7, 7]           1,024
+             ReLU-53            [-1, 512, 7, 7]               0
+           Conv2d-54            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-55            [-1, 512, 7, 7]           1,024
+           Conv2d-56            [-1, 512, 7, 7]         131,072
+      BatchNorm2d-57            [-1, 512, 7, 7]           1,024
+             ReLU-58            [-1, 512, 7, 7]               0
+       BasicBlock-59            [-1, 512, 7, 7]               0
+           Conv2d-60            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-61            [-1, 512, 7, 7]           1,024
+             ReLU-62            [-1, 512, 7, 7]               0
+           Conv2d-63            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-64            [-1, 512, 7, 7]           1,024
+             ReLU-65            [-1, 512, 7, 7]               0
+       BasicBlock-66            [-1, 512, 7, 7]               0
+AdaptiveAvgPool2d-67            [-1, 512, 1, 1]               0
+           Linear-68                   [-1, 10]           5,130
+================================================================
+Total params: 11,181,642
+Trainable params: 11,181,642
+Non-trainable params: 0
+----------------------------------------------------------------
+Input size (MB): 0.57
+Forward/backward pass size (MB): 62.79
+Params size (MB): 42.65
+Estimated Total Size (MB): 106.01
+----------------------------------------------------------------
+Epoch [1/15] Loss:0.2994 Acc:0.8944 LR:3.00e-04
+Epoch [2/15] Loss:0.2462 Acc:0.9115 LR:3.00e-04
+Epoch [3/15] Loss:0.2395 Acc:0.9127 LR:3.00e-04
+Epoch [4/15] Loss:0.2277 Acc:0.9181 LR:3.00e-04
+Epoch [5/15] Loss:0.2217 Acc:0.9211 LR:3.00e-04
+Epoch [6/15] Loss:0.2203 Acc:0.9211 LR:3.00e-04
+Epoch [7/15] Loss:0.2442 Acc:0.9187 LR:3.00e-04
+Epoch [8/15] Loss:0.2437 Acc:0.9073 LR:3.00e-04
+Epoch [9/15] Loss:0.2335 Acc:0.9250 LR:3.00e-04
+Epoch [10/15] Loss:0.2170 Acc:0.9325 LR:1.50e-04
+Epoch [11/15] Loss:0.2610 Acc:0.9256 LR:1.50e-04
+Epoch [12/15] Loss:0.2568 Acc:0.9325 LR:1.50e-04
+Epoch [13/15] Loss:0.2828 Acc:0.9274 LR:1.50e-04
+Epoch [14/15] Loss:0.2725 Acc:0.9343 LR:7.50e-05
+测试损失连续4轮未下降，触发早停，结束训练
+```
+### 4.3 无预训练权重从零训练结果
+```python
+模型结构摘要：
+----------------------------------------------------------------
+        Layer (type)               Output Shape         Param #
+================================================================
+            Conv2d-1         [-1, 64, 112, 112]           9,408
+       BatchNorm2d-2         [-1, 64, 112, 112]             128
+              ReLU-3         [-1, 64, 112, 112]               0
+         MaxPool2d-4           [-1, 64, 56, 56]               0
+            Conv2d-5           [-1, 64, 56, 56]          36,864
+       BatchNorm2d-6           [-1, 64, 56, 56]             128
+              ReLU-7           [-1, 64, 56, 56]               0
+            Conv2d-8           [-1, 64, 56, 56]          36,864
+       BatchNorm2d-9           [-1, 64, 56, 56]             128
+             ReLU-10           [-1, 64, 56, 56]               0
+       BasicBlock-11           [-1, 64, 56, 56]               0
+           Conv2d-12           [-1, 64, 56, 56]          36,864
+      BatchNorm2d-13           [-1, 64, 56, 56]             128
+             ReLU-14           [-1, 64, 56, 56]               0
+           Conv2d-15           [-1, 64, 56, 56]          36,864
+      BatchNorm2d-16           [-1, 64, 56, 56]             128
+             ReLU-17           [-1, 64, 56, 56]               0
+       BasicBlock-18           [-1, 64, 56, 56]               0
+           Conv2d-19          [-1, 128, 28, 28]          73,728
+      BatchNorm2d-20          [-1, 128, 28, 28]             256
+             ReLU-21          [-1, 128, 28, 28]               0
+           Conv2d-22          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-23          [-1, 128, 28, 28]             256
+           Conv2d-24          [-1, 128, 28, 28]           8,192
+      BatchNorm2d-25          [-1, 128, 28, 28]             256
+             ReLU-26          [-1, 128, 28, 28]               0
+       BasicBlock-27          [-1, 128, 28, 28]               0
+           Conv2d-28          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-29          [-1, 128, 28, 28]             256
+             ReLU-30          [-1, 128, 28, 28]               0
+           Conv2d-31          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-32          [-1, 128, 28, 28]             256
+             ReLU-33          [-1, 128, 28, 28]               0
+       BasicBlock-34          [-1, 128, 28, 28]               0
+           Conv2d-35          [-1, 256, 14, 14]         294,912
+      BatchNorm2d-36          [-1, 256, 14, 14]             512
+             ReLU-37          [-1, 256, 14, 14]               0
+           Conv2d-38          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-39          [-1, 256, 14, 14]             512
+           Conv2d-40          [-1, 256, 14, 14]          32,768
+      BatchNorm2d-41          [-1, 256, 14, 14]             512
+             ReLU-42          [-1, 256, 14, 14]               0
+       BasicBlock-43          [-1, 256, 14, 14]               0
+           Conv2d-44          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-45          [-1, 256, 14, 14]             512
+             ReLU-46          [-1, 256, 14, 14]               0
+           Conv2d-47          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-48          [-1, 256, 14, 14]             512
+             ReLU-49          [-1, 256, 14, 14]               0
+       BasicBlock-50          [-1, 256, 14, 14]               0
+           Conv2d-51            [-1, 512, 7, 7]       1,179,648
+      BatchNorm2d-52            [-1, 512, 7, 7]           1,024
+             ReLU-53            [-1, 512, 7, 7]               0
+           Conv2d-54            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-55            [-1, 512, 7, 7]           1,024
+           Conv2d-56            [-1, 512, 7, 7]         131,072
+      BatchNorm2d-57            [-1, 512, 7, 7]           1,024
+             ReLU-58            [-1, 512, 7, 7]               0
+       BasicBlock-59            [-1, 512, 7, 7]               0
+           Conv2d-60            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-61            [-1, 512, 7, 7]           1,024
+             ReLU-62            [-1, 512, 7, 7]               0
+           Conv2d-63            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-64            [-1, 512, 7, 7]           1,024
+             ReLU-65            [-1, 512, 7, 7]               0
+       BasicBlock-66            [-1, 512, 7, 7]               0
+AdaptiveAvgPool2d-67            [-1, 512, 1, 1]               0
+           Linear-68                   [-1, 10]           5,130
+================================================================
+Total params: 11,181,642
+Trainable params: 11,181,642
+Non-trainable params: 0
+----------------------------------------------------------------
+Input size (MB): 0.57
+Forward/backward pass size (MB): 62.79
+Params size (MB): 42.65
+Estimated Total Size (MB): 106.01
+----------------------------------------------------------------
+Epoch [1/15] Loss:0.5049 Acc:0.8185 LR:8.00e-04
+Epoch [2/15] Loss:0.4266 Acc:0.8518 LR:8.00e-04
+Epoch [3/15] Loss:0.4025 Acc:0.8587 LR:8.00e-04
+Epoch [4/15] Loss:0.4242 Acc:0.8482 LR:8.00e-04
+Epoch [5/15] Loss:0.4218 Acc:0.8467 LR:8.00e-04
+Epoch [6/15] Loss:0.4418 Acc:0.8452 LR:8.00e-04
+Epoch [7/15] Loss:0.2774 Acc:0.9031 LR:4.00e-04
+Epoch [8/15] Loss:0.2507 Acc:0.9097 LR:4.00e-04
+Epoch [9/15] Loss:0.2508 Acc:0.9100 LR:4.00e-04
+Epoch [10/15] Loss:0.2547 Acc:0.9064 LR:4.00e-04
+Epoch [11/15] Loss:0.2723 Acc:0.9085 LR:4.00e-04
+Epoch [12/15] Loss:0.2482 Acc:0.9127 LR:2.00e-04
+Epoch [13/15] Loss:0.2459 Acc:0.9181 LR:2.00e-04
+Epoch [14/15] Loss:0.2618 Acc:0.9073 LR:2.00e-04
+Epoch [15/15] Loss:0.2744 Acc:0.9121 LR:2.00e-04
+```
+### 4.4 两组实验对比汇总
+
+## 五、实验分析
+
+1. **ResNet 残差网络分析**
+BasicBlock 内部封装跳跃 shortcut 连接，解决深度网络退化问题。网络不断加深时，残差通路可以将浅层特征传递到网络深层，保障深层网络能够有效训练。网络每经过一组残差块，通道数翻倍，特征图尺寸减半，逐步提取由简单到复杂的图像特征。
+2. **迁移学习实验分析**
+在小数据集条件下，迁移学习优势显著。预训练模型已经在大规模数据集学到图像边缘、纹理等通用底层特征，只需要小学习率微调即可快速在 Fashion‑MNIST 任务得到高精度结果。
+没有预训练权重时，网络全部参数随机初始化，所有图像特征都需要从 0 开始学习。数据集样本有限，模型很难快速拟合，收敛速度慢，最终性能低于迁移学习方案。
+3. **优化策略效果分析**
+原始代码未做优化时训练后期损失震荡，模型难以收敛到理想精度。
+
+- **数据增强**：随机水平翻转扩充训练样本分布，提升模型泛化能力；测试集不做随机变换，保证评估客观。
+- **L2 权重衰减**：对参数增加惩罚，缓解小样本训练的过拟合震荡。
+- **ReduceLROnPlateau 学习率调度**：当损失进入平台期，自动降低学习率，实现精细更新，解决后期 loss 来回抖动，帮助模型逼近最优解。
+- **早停策略**：监控测试损失，性能不再提升就提前终止训练，保存最优 epoch 模型，避免过拟合，不直接使用最后一轮训练结果。
+
+4. **混淆矩阵分析**
+混淆矩阵对角线上样本数量大，代表大部分类别分类正确；少量视觉上较为接近的服饰类别会产生错分，属于模型正常现象。
+
+## 六、实验总结与心得体会
+
+本次实验完成 ResNet‑18 残差网络在 Fashion‑MNIST 数据集的分类任务，同时设置对照实验对比有无预训练权重的训练效果。
+通过`torchsummary`打印网络结构，直观观察 ResNet‑18 的网络层次结构，理解 BasicBlock 残差块、shortcut 跳跃连接的作用，明白了残差连接解决深度网络退化的内在原理。
+
+在训练调参过程中体会到小样本深度学习训练的难点：样本数量有限很容易发生过拟合。通过数据增强、L2 正则、学习率调度、早停策略多种手段共同优化，模型收敛质量得到明显改善。使用预训练权重迁移学习的模型测试准确率可以稳定达到 0.93 以上。
+
+对照实验直观展现迁移学习的价值：小数据集场景，复用预训练得到的通用图像特征，能够加快收敛速度，提升模型最终精度；而从零随机初始化训练，收敛慢，性能存在明显差距。
+
+本次实验掌握 PyTorch 加载预训练模型、修改输出层、数据集子集采样、训练‑测试流程编写、模型评估可视化的完整流程，加深对残差网络、迁移学习的理解，提升深度学习实践调参能力。
