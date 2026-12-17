@@ -452,7 +452,9 @@ Epoch [14/15] Loss:0.2618 Acc:0.9073 LR:2.00e-04
 Epoch [15/15] Loss:0.2744 Acc:0.9121 LR:2.00e-04
 ```
 ### 4.4 两组实验对比汇总
-
+![01](assets/1.png)
+![02](assets/2.png)
+![03](assets/3.png)
 ## 五、实验分析
 
 1. **ResNet 残差网络分析**
