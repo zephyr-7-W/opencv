@@ -29,7 +29,7 @@ from torchsummary import summary
 import numpy as np
 
 batch_size = 16
-epochs = 10
+epochs = 100
 device = torch.device(
     'cuda' if torch.cuda.is_available() else 'cpu'
 )
