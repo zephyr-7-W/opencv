@@ -73,9 +73,6 @@ test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num
 4. **构建 ResNet‑18 模型**
    - 两种模式：加载官方预训练权重 / 随机初始化权重。
    - 修改模型 fc 层输出为 10，适配 Fashion‑MNIST 十分类任务。使用`torchsummary`打印网络结构。
-```python
-
-```
 
 5. **定义训练函数**
    - 训练阶段：开启`model.train()`；梯度清零、前向传播、交叉熵损失计算、反向传播、参数更新。
