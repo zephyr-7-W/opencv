@@ -100,7 +100,7 @@ if device.type == "cuda":
 ```
 
 （二）模型、噪声与评价指标
-1. LinearAE：全连接自编码器，瓶颈层用线性输出（便于插值）；
+1. LinearAE：全连接自编码器，瓶颈层用线性输出；
 2. ConvAE：卷积自编码器，两次步长 2 卷积下采样、转置卷积上采样；
 3. PSNR / SSIM：图像重建质量指标；
 4. add_noise：对 [0,1] 图像加高斯噪声并截断。
@@ -207,10 +207,9 @@ def ssim(pred, target, data_range=1.0, window=None):
 
 （三）训练与评估
 通用训练函数支持三种噪声模式：
-- noise_std=0：普通自编码器（干净输入、干净目标）；
+- noise_std=0：普通自编码器；
 - noise_std=0.2：固定强度去噪；
-- random_noise=(0.05,0.3)：每个 batch 随机采样噪声强度（DAE 对照）。
-验证选优的噪声可单独指定（普通 AE 用干净验证，DAE 用 σ=0.2 含噪验证）。
+- random_noise=(0.05,0.3)：每个 batch 随机采样噪声强度。
 
 ```python
 def evaluate_loader(model, loader, noise_std=0.0):
@@ -456,7 +455,7 @@ plot_interpolation(model_repro, x_test, "repro_interp.png")
 
 **结果说明：** 普通自编码器以干净图像为输入、干净图像为重建目标；去噪自编码器（DAE）在每个 batch 中随机采样 σ∈[0.05, 0.30] 的高斯噪声并加到输入上，而重建目标仍为干净图像，从而迫使网络学习 “从受扰输入中恢复干净结构” 的能力。
 
-训练结束时，普通 AE 在干净验证集上的 MSE 为 0.00329、PSNR 为 24.85 dB、SSIM 为 0.9624；DAE 在 σ=0.2 的含噪验证集上的 MSE 为 0.00586、PSNR 为 22.33 dB、SSIM 为 0.9326。需要强调的是，这两个验证指标的输入噪声条件不同（前者为干净输入，后者为 σ=0.2 含噪输入），不能直接据此判断二者优劣。公平比较应在同一测试集、同一噪声水平下分别评估两个模型。
+训练结束时，普通 AE 在干净验证集上的 MSE 为 0.00329、PSNR 为 24.85 dB、SSIM 为 0.9624；DAE 在 σ=0.2 的含噪验证集上的 MSE 为 0.00586、PSNR 为 22.33 dB、SSIM 为 0.9326。
 
 ```python
 denoise_models = {}
