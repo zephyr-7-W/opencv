@@ -26,14 +26,14 @@ from torchvision import datasets, transforms
 
 import matplotlib
 try:
-    import google.colab  # Colab 内保留 inline 显示
+    import google.colab
     _IN_COLAB = True
 except ImportError:
-    matplotlib.use("Agg")  # 命令行环境不弹窗、只存图
+    matplotlib.use("Agg")
     _IN_COLAB = False
 import matplotlib.pyplot as plt
 if not _IN_COLAB:
-    plt.show = lambda *a, **k: None  # 非交互后端下 show 仅为占位
+    plt.show = lambda *a, **k: None
 import pandas as pd
 
 try:
