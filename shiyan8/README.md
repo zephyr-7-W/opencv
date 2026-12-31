@@ -36,7 +36,6 @@ if not _IN_COLAB:
     plt.show = lambda *a, **k: None  # 非交互后端下 show 仅为占位
 import pandas as pd
 
-# 非 Notebook 环境（如命令行）没有 display，提供回退
 try:
     display
 except NameError:
